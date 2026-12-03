@@ -40,6 +40,14 @@
 </div>
 
 <div class="plv2-content">
+    <?php
+    // "Install the application" banner, absent with a Saturne older than the template
+    $saturnePwaInstallTpl = dol_buildpath('/saturne/core/tpl/frontend/saturne_pwa_install.tpl.php');
+    if (file_exists($saturnePwaInstallTpl)) {
+        require_once $saturnePwaInstallTpl;
+    }
+    ?>
+
     <?php if (!empty($registrationNumber) && empty($registrationCertificateFR->id)) : ?>
         <div class="plv2-notice plv2-notice--error">
             <i class="fas fa-exclamation-circle"></i>
