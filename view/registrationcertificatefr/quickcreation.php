@@ -56,13 +56,8 @@ $backtopage   = GETPOST('backtopage', 'alpha');
 $step         = GETPOST('step', 'aZ09') ?: 'search';
 $confirmRetry = GETPOST('confirm_retry', 'int') == 1;
 
-// API source of the plate search: value picked in the wizard dropdown, defaulting to the API set in the module settings
-$apiSourceMap  = [
-    'immatriculationapi'       => 'immatriculationapi.com',
-    'apiplaqueimmatriculation' => 'apiplaqueimmatriculation.com',
-];
-$defaultSource = array_search(getDolGlobalString('DOLICAR_REGISTRATION_CERTIFICATE_API', 'immatriculationapi.com'), $apiSourceMap) ?: 'immatriculationapi';
-$apiSource     = GETPOST('api_source', 'alphanohtml') ?: $defaultSource;
+// API of the plate search: always the one set in the module settings, shown read-only in the wizard
+$apiProvider = getDolGlobalString('DOLICAR_REGISTRATION_CERTIFICATE_API', 'immatriculationapi.com');
 
 // Initialize technical objects
 $object      = new RegistrationCertificateFr($db);
@@ -72,6 +67,13 @@ $formcompany = new FormCompany($db);
 
 // Third party quick-creation of a new linked company is only offered when the config is enabled
 $thirdpartyQuickCreation = isModEnabled('societe') && getDolGlobalInt('DOLICAR_THIRDPARTY_QUICK_CREATION') && !empty($user->rights->societe->creer);
+
+// Customer/prospect tags of the new third party, picked in the same block
+$thirdpartyTags       = $thirdpartyQuickCreation && isModEnabled('categorie') && $user->hasRight('categorie', 'lire');
+$thirdpartyCategories = $thirdpartyTags ? array_map('intval', GETPOST('custcats', 'array:int')) : [];
+if ($thirdpartyTags) {
+    $langs->load('categories');
+}
 
 $hookmanager->initHooks(['dolicar_quickcreation']);
 
@@ -102,11 +104,6 @@ if (empty($resHook)) {
         if (empty($searchPlate)) {
             setEventMessages($langs->trans('PleaseEnterRegistrationNumber'), [], 'warnings');
         } else {
-            // Override API for this request only, based on user's dropdown selection
-            if (isset($apiSourceMap[$apiSource])) {
-                $conf->global->DOLICAR_REGISTRATION_CERTIFICATE_API = $apiSourceMap[$apiSource];
-            }
-
             // getRegistrationCertificateData handles validated redirect internally (exits)
             $apiData    = $object->getRegistrationCertificateData($searchPlate, 'plaque', $confirmRetry);
             $api        = isset($apiData['api'])         ? $apiData['api']              : '';
@@ -119,7 +116,7 @@ if (empty($resHook)) {
             if ($errorDraft) {
                 // Previous search failed: ask the user to confirm before consuming a new token
                 setEventMessages($langs->trans('RegistrationNumberPreviousApiError', $searchPlate, $apiError), [], 'warnings');
-                header('Location: ' . $_SERVER['PHP_SELF'] . '?confirm_retry=1&a_registration_number=' . urlencode($searchPlate) . '&api_source=' . urlencode($apiSource));
+                header('Location: ' . $_SERVER['PHP_SELF'] . '?confirm_retry=1&a_registration_number=' . urlencode($searchPlate));
                 exit;
             }
 
@@ -372,6 +369,9 @@ if (empty($resHook)) {
                 $newSocId = $thirdparty->create($user);
                 if ($newSocId > 0) {
                     $fkSoc = $newSocId;
+                    if ($thirdpartyTags && $thirdparty->setCategories($thirdpartyCategories, Categorie::TYPE_CUSTOMER) < 0) {
+                        setEventMessages($thirdparty->error, $thirdparty->errors, 'errors');
+                    }
                 } else {
                     setEventMessages($thirdparty->error, $thirdparty->errors, 'errors');
                 }
@@ -541,33 +541,11 @@ if ($step === 'search') {
     print ' <span class="qc-code">(A)</span>';
     print '</div>';
 
-    // API source dropdown
-    $sources = [
-        'immatriculationapi'       => 'API immatriculationapi.com',
-        'apiplaqueimmatriculation'  => 'API apiplaqueimmatriculation.com',
-    ];
-    $selectedSourceLabel = $sources[$apiSource] ?? reset($sources);
-
-    print '<div class="qc-source-wrap" id="qcSrcDropdown">';
-    print '<button type="button" class="qc-source-btn">';
-    print '<i class="fas fa-globe globe"></i>';
-    print '<span class="qc-source-text">' . dol_escape_htmltag($selectedSourceLabel) . '</span>';
-    print '<i class="fas fa-chevron-down chevron"></i>';
-    print '</button>';
-    print '<input type="hidden" name="api_source" value="' . dol_escape_htmltag($apiSource) . '">';
-    print '<div class="qc-source-menu">';
-    foreach ($sources as $sourceKey => $sourceLabel) {
-        $selectedClass = ($sourceKey === $apiSource) ? 'selected' : '';
-        print '<div class="qc-source-option ' . $selectedClass . '" data-source="' . dol_escape_htmltag($sourceKey) . '">';
-        print '<div class="qc-opt-radio"></div>';
-        print '<div class="qc-opt-content">';
-        print '<div class="qc-opt-title">' . dol_escape_htmltag($sourceLabel) . '</div>';
-        print '<div class="qc-opt-desc">' . $langs->trans('SIVSource') . '</div>';
-        print '</div>';
-        print '</div>';
-    }
-    print '</div>'; // .qc-source-menu
-    print '</div>'; // .qc-source-wrap
+    // API of the search, read-only: it is chosen in the module settings
+    print '<div class="qc-source" title="' . dol_escape_htmltag($langs->trans('SIVSource')) . '">';
+    print '<i class="fas fa-globe"></i>';
+    print '<span>API ' . dol_escape_htmltag($apiProvider) . '</span>';
+    print '</div>'; // .qc-source
     print '</div>'; // .qc-section-header
 
     print '<div class="qc-section-body">';
@@ -650,6 +628,16 @@ if ($step === 'search') {
             print '</div>';
             print '</div>';
 
+            // Customer/prospect tags
+            if ($thirdpartyTags) {
+                print '<div class="qc-form-row">';
+                print '<label for="custcats">' . $langs->trans('CustomersProspectsCategoriesShort') . '</label>';
+                print '<div class="qc-field-wrapper qc-select-wrapper">';
+                print $form->selectCategories(Categorie::TYPE_CUSTOMER, 'custcats');
+                print '</div>';
+                print '</div>';
+            }
+
             print '</div>'; // .qc-tier-new
         }
 
@@ -677,7 +665,6 @@ if ($step === 'search') {
 if ($step === 'edit') {
     print '<input type="hidden" name="action" value="add">';
     print '<input type="hidden" name="step" value="edit">';
-    print '<input type="hidden" name="api_source" value="' . dol_escape_htmltag($apiSource) . '">';
     print '<input type="hidden" name="draft_id" value="' . (int) $draftId . '">';
     print '<input type="hidden" name="plate_found" value="' . ($plateFound ? '1' : '0') . '">';
     print '<input type="hidden" name="is_new_lot" value="' . ($isNewLot ? '1' : '0') . '">';
@@ -741,6 +728,9 @@ if ($step === 'edit') {
             print '<input type="hidden" name="client" value="' . GETPOSTINT('client') . '">';
             print '<input type="hidden" name="phone" value="' . dol_escape_htmltag(GETPOST('phone', 'alphanohtml')) . '">';
             print '<input type="hidden" name="email_thirdparty" value="' . dol_escape_htmltag(GETPOST('email_thirdparty', 'alphanohtml')) . '">';
+            foreach ($thirdpartyCategories as $categoryId) {
+                print '<input type="hidden" name="custcats[]" value="' . $categoryId . '">';
+            }
         }
     }
 

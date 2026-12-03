@@ -155,76 +155,17 @@ $dc-qc-input: 'input[type="text"], input[type="number"], input[type="date"], inp
     box-shadow: $dc-shadow-sm;
   }
 
-  /* ---- API source dropdown, in the header of the plate section ---- */
+  /* ---- API of the search, in the header of the plate section ---- */
 
-  .qc-source-btn {
-    padding: 7px 12px;
+  .qc-source {
     border: 1px solid rgba(13, 138, 255, 0.25);
     border-radius: $dc-radius-sm;
     background: $dc-primary-soft;
     color: $dc-primary-strong;
     font-weight: 600;
-    transition: border-color $dc-transition, box-shadow $dc-transition;
 
-    &:hover {
-      border-color: $dc-primary;
-    }
-
-    i.globe {
+    i {
       color: $dc-primary;
-    }
-
-    i.chevron {
-      color: $dc-primary;
-    }
-  }
-
-  .qc-source-wrap.open .qc-source-btn {
-    border-color: $dc-primary;
-    box-shadow: $dc-ring;
-  }
-
-  .qc-source-menu {
-    top: calc(100% + 6px);
-    border: 1px solid $dc-border;
-    border-radius: $dc-radius;
-    box-shadow: $dc-shadow-hover;
-  }
-
-  .qc-source-option {
-    border-bottom-color: $dc-border-soft;
-    transition: background-color $dc-transition;
-
-    &:hover {
-      background: $dc-surface-soft;
-    }
-
-    .qc-opt-radio {
-      border-color: $dc-border-strong;
-    }
-
-    &.selected {
-      background: rgba(13, 138, 255, 0.05);
-
-      .qc-opt-radio {
-        border-color: $dc-primary;
-
-        &::after {
-          background: $dc-primary;
-        }
-      }
-    }
-
-    .qc-opt-title {
-      color: $dc-text;
-    }
-
-    .qc-opt-desc {
-      color: $dc-muted;
-    }
-
-    .qc-opt-meta {
-      color: $dc-primary-strong;
     }
   }
 
