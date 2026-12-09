@@ -146,7 +146,8 @@ class ActionsDoliCar
                     $object->array_options['options_registration_number']     = $registrationCertificateFr->a_registration_number;
                     $object->array_options['options_vehicle_model']           = $product->label;
                     $object->array_options['options_VIN_number']              = $productLot->batch;
-                    $object->array_options['options_first_registration_date'] = dol_print_date($registrationCertificateFr->b_first_registration_date, 'day');
+                    // A timestamp: the extrafield is of type date, a formatted string was saved as NULL
+                    $object->array_options['options_first_registration_date'] = $registrationCertificateFr->b_first_registration_date;
                     $object->array_options['options_linked_product']          = $registrationCertificateFr->fk_product;
                     $object->array_options['options_linked_lot']              = $registrationCertificateFr->fk_lot;
                     $object->update($user);
@@ -155,11 +156,9 @@ class ActionsDoliCar
                         $object->updateObjectLinked(null, '', $registrationCertificateFr->id, $registrationCertificateFr->table_element);
                         $registrationCertificateFr->add_object_linked($object->element, $object->id);
 
-                        $_POST['note_public']  = $langs->transnoentities('DoliCarRegistrationNumber') . ' : ' . (dol_strlen($object->array_options['options_registration_number']) > 0 ? $object->array_options['options_registration_number'] : $langs->transnoentities('NoData')) . '<br>';
-                        $_POST['note_public'] .= $langs->transnoentities('VehicleModel') . ' : ' . (dol_strlen($object->array_options['options_vehicle_model']) > 0 ? $object->array_options['options_vehicle_model'] : $langs->transnoentities('NoData')) . '<br>';
-                        $_POST['note_public'] .= $langs->transnoentities('VINNumber') . ' : ' .  (dol_strlen($object->array_options['options_VIN_number']) > 0 ? $object->array_options['options_VIN_number'] : $langs->transnoentities('NoData')) . '<br>';
-                        $_POST['note_public'] .= $langs->transnoentities('FirstRegistrationDate') . ' : ' . ($object->array_options['options_first_registration_date'] > 0 ? dol_print_date($object->array_options['options_first_registration_date'], 'day') : $langs->transnoentities('NoData')) . '<br>';
-                        $_POST['note_public'] .= $langs->transnoentities('Mileage') . ' : ' . ($object->array_options['options_mileage'] > 0 ? price($object->array_options['options_mileage'], 0,'',1, 0) : 0) . ' ' . $langs->trans('km') . '<br>';
+                        // The vehicle block is replaced in the note, the rest of the note stays (issue #328)
+                        require_once __DIR__ . '/../lib/dolicar_registrationcertificatefr.lib.php';
+                        $_POST['note_public'] = dolicar_merge_vehicle_note($object->note_public, dolicar_get_vehicle_note_block($object));
 
                         $action         = 'setnote_public';
                         $permissionnote = $user->hasRight($object->element, 'creer');
@@ -173,11 +172,8 @@ class ActionsDoliCar
                 if (GETPOST('attribute') == 'mileage' && !empty(GETPOSTINT('options_mileage'))) {
                     $mileage = GETPOSTINT('options_mileage');
 
-                    $_POST['note_public']  = $langs->transnoentities('DoliCarRegistrationNumber') . ' : ' . (dol_strlen($object->array_options['options_registration_number']) > 0 ? $object->array_options['options_registration_number'] : $langs->transnoentities('NoData')) . '<br>';
-                    $_POST['note_public'] .= $langs->transnoentities('VehicleModel') . ' : ' . (dol_strlen($object->array_options['options_vehicle_model']) > 0 ? $object->array_options['options_vehicle_model'] : $langs->transnoentities('NoData')) . '<br>';
-                    $_POST['note_public'] .= $langs->transnoentities('VINNumber') . ' : ' .  (dol_strlen($object->array_options['options_VIN_number']) > 0 ? $object->array_options['options_VIN_number'] : $langs->transnoentities('NoData')) . '<br>';
-                    $_POST['note_public'] .= $langs->transnoentities('FirstRegistrationDate') . ' : ' . ($object->array_options['options_first_registration_date'] > 0 ? dol_print_date($object->array_options['options_first_registration_date'], 'day') : $langs->transnoentities('NoData')) . '<br>';
-                    $_POST['note_public'] .= $langs->transnoentities('Mileage') . ' : ' . ($mileage > 0 ? price($mileage, 0,'',1, 0) : 0) . ' ' . $langs->trans('km') . '<br>';
+                    require_once __DIR__ . '/../lib/dolicar_registrationcertificatefr.lib.php';
+                    $_POST['note_public'] = dolicar_merge_vehicle_note($object->note_public, dolicar_get_vehicle_note_block($object, $mileage));
 
                     $action         = 'setnote_public';
                     $permissionnote = $user->hasRight($object->element, 'creer');
@@ -646,21 +642,12 @@ class ActionsDoliCar
     {
         global $conf;
 
-        if (strpos($parameters['context'], 'registrationcertificatefrlist') !== false && isModEnabled('digiquali')) {
+        if (strpos($parameters['context'], 'registrationcertificatefrlist') !== false && isModEnabled('digiquali') && $object instanceof RegistrationCertificateFr) {
             $conf->cache['control']  = null;
             $conf->cache['controls'] = [];
-            $object->fetchObjectLinked(null, '', '', 'digiquali_control');
-            if (empty($object->linkedObjects['digiquali_control']) || !is_array($object->linkedObjects['digiquali_control'])) {
-                return 0;
-            }
 
-            // linkedObjects is indexed by link : indexed here by control, a control is listed once
-            $controls = [];
-            foreach ($object->linkedObjects['digiquali_control'] as $control) {
-                if ($control->status == Control::STATUS_LOCKED) {
-                    $controls[$control->id] = $control;
-                }
-            }
+            // The controls of the vehicle are those of its registration certificate and those of its lot (VIN)
+            $controls = $this->fetchVehicleLockedControls($object);
             if (empty($controls)) {
                 return 0;
             }
@@ -692,6 +679,34 @@ class ActionsDoliCar
         }
 
         return 0; // or return 1 to replace standard code
+    }
+
+    /**
+     * Fetch the locked controls of a vehicle : those of its registration certificate and those of its lot (VIN)
+     *
+     * The card widget reads both, and the quick control widget of the card and the public logbook link the controls
+     * to the lot. A single query loads the controls themselves, without the other objects linked to the vehicle
+     * (proposals, invoices...), and a control linked to both is listed once.
+     *
+     * @param  RegistrationCertificateFr $registrationCertificateFr Registration certificate of the vehicle
+     * @return SaturneObject[]                                      Locked DigiQuali controls of the vehicle, by control id
+     */
+    private function fetchVehicleLockedControls(RegistrationCertificateFr $registrationCertificateFr): array
+    {
+        // Load DigiQuali libraries
+        dol_include_once('/digiquali/class/control.class.php');
+
+        // DigiQuali links a control as the target of the object it controls
+        $controlledObjectsSql = "(ee.sourcetype = '" . $this->db->escape($registrationCertificateFr->getElementType()) . "' AND ee.fk_source = " . ((int) $registrationCertificateFr->id) . ')';
+        if ($registrationCertificateFr->fk_lot > 0) {
+            $controlledObjectsSql .= " OR (ee.sourcetype = 'productlot' AND ee.fk_source = " . ((int) $registrationCertificateFr->fk_lot) . ')';
+        }
+
+        // EXISTS rather than a join : a control linked to both the registration certificate and the lot comes once
+        $filter   = ['customsql' => 't.status = ' . Control::STATUS_LOCKED . ' AND EXISTS (SELECT 1 FROM ' . $this->db->prefix() . "element_element AS ee WHERE ee.targettype = 'digiquali_control' AND ee.fk_target = t.rowid AND (" . $controlledObjectsSql . '))'];
+        $controls = saturne_fetch_all_object_type('Control', '', '', 0, 0, $filter);
+
+        return is_array($controls) ? $controls : [];
     }
 
     /**
