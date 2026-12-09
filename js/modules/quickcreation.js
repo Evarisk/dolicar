@@ -62,77 +62,12 @@ window.dolicar.quickcreation.init = function() {
  * @return {void}
  */
 window.dolicar.quickcreation.event = function() {
-  $(document).on('click', '.qc-source-btn', window.dolicar.quickcreation.toggleSourceDropdown);
-  $(document).on('click', '.qc-source-option', window.dolicar.quickcreation.selectSource);
   $(document).on('click', '.qc-section-header.collapsible', window.dolicar.quickcreation.toggleSection);
   $(document).on('change', '[name="fk_soc"]', window.dolicar.quickcreation.refreshTierState);
   $(document).on('input', '.qc-plate-input', window.dolicar.quickcreation.formatPlate);
-  $(document).on('click', window.dolicar.quickcreation.closeDropdownsOnOutsideClick);
   $(document).on('change', '.qc-dropzone input[type="file"]', window.dolicar.quickcreation.updateDropzone);
   $(document).on('dragover dragleave drop', '.qc-dropzone', window.dolicar.quickcreation.handleDropzoneDrag);
   $(document).on('submit', '.qc-ai-scan-form', window.dolicar.quickcreation.lockAiScanSubmit);
-};
-
-/**
- * Toggle the source API dropdown open/closed
- *
- * @memberof DoliCar_QuickCreation
- *
- * @since   1.3.0
- * @version 1.3.0
- *
- * @param  {Event} event - Click event
- * @return {void}
- */
-window.dolicar.quickcreation.toggleSourceDropdown = function(event) {
-  event.stopPropagation();
-  var $wrap = $(this).closest('.qc-source-wrap');
-  var isOpen = $wrap.hasClass('open');
-
-  $('.qc-source-wrap.open').not($wrap).removeClass('open');
-  $wrap.toggleClass('open', !isOpen);
-};
-
-/**
- * Select a source from the dropdown and update the button label
- *
- * @memberof DoliCar_QuickCreation
- *
- * @since   1.3.0
- * @version 1.3.0
- *
- * @param  {Event} event - Click event
- * @return {void}
- */
-window.dolicar.quickcreation.selectSource = function(event) {
-  event.stopPropagation();
-  var $option = $(this);
-  var $wrap   = $option.closest('.qc-source-wrap');
-  var label   = $option.find('.qc-opt-title').text();
-  var value   = $option.data('source');
-
-  $wrap.find('.qc-source-option').removeClass('selected');
-  $option.addClass('selected');
-  $wrap.find('.qc-source-text').text(label);
-  $wrap.find('input[type="hidden"]').val(value);
-  $wrap.removeClass('open');
-};
-
-/**
- * Close all open source dropdowns when clicking outside
- *
- * @memberof DoliCar_QuickCreation
- *
- * @since   1.3.0
- * @version 1.3.0
- *
- * @param  {Event} event - Click event
- * @return {void}
- */
-window.dolicar.quickcreation.closeDropdownsOnOutsideClick = function(event) {
-  if (!$(event.target).closest('.qc-source-wrap').length) {
-    $('.qc-source-wrap.open').removeClass('open');
-  }
 };
 
 /**
