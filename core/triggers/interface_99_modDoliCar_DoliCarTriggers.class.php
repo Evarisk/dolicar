@@ -51,7 +51,7 @@ class InterfaceDoliCarTriggers extends DolibarrTriggers
         $this->name        = preg_replace('/^Interface/i', '', get_class($this));
         $this->family      = 'demo';
         $this->description = 'DoliCar triggers.';
-        $this->version     = '23.3.1';
+        $this->version     = '23.4.0';
         $this->picto       = 'dolicar_color@dolicar';
     }
 
@@ -74,6 +74,13 @@ class InterfaceDoliCarTriggers extends DolibarrTriggers
             return 0; // If module is not enabled, we do nothing
         }
 
+        // Every event of the instance comes through here, also those another module sends with an object that is not
+        // a CommonObject (ExternalAccess passes its Context on externalAccessInitController): none of them concerns
+        // DoliCar, and the event prepared below reads an id, element, module and ref that such an object may lack
+        if (!($object instanceof CommonObject)) {
+            return 0;
+        }
+
         // Data and type of action are stored into $object and $action
         dol_syslog("Trigger '" . $this->name . "' for action '$action' launched by " . __FILE__ . '. id=' . $object->id);
 
@@ -81,7 +88,8 @@ class InterfaceDoliCarTriggers extends DolibarrTriggers
 
         $actionComm = new ActionComm($this->db);
 
-        $triggerType = dol_ucfirst(dol_strtolower(explode('_', $action)[1]));
+        // An action code without "_" (externalAccessInitController, for instance) carries no trigger type
+        $triggerType = dol_ucfirst(dol_strtolower(explode('_', $action)[1] ?? ''));
 
         $actionComm->code        = 'AC_' . $action;
         $actionComm->type_code   = 'AC_OTH_AUTO';
@@ -123,6 +131,16 @@ class InterfaceDoliCarTriggers extends DolibarrTriggers
                     $lotActionComm->percentage  = -1;
                     $lotActionComm->create($user);
                 }
+                // no break — the vehicle also gets its dedicated repair service
+            case 'REGISTRATIONCERTIFICATEFR_MODIFY':
+                // The quick creation wizard stores a draft first and only fills the vehicle data on
+                // update, so MODIFY is the only moment where its service can be created
+                require_once __DIR__ . '/../../class/registrationcertificatefr.class.php';
+                require_once __DIR__ . '/../../lib/dolicar_functions.lib.php';
+
+                if ($object instanceof RegistrationCertificateFr) {
+                    dolicar_create_vehicle_repair_service($object);
+                }
                 break;
             case 'PROPAL_CREATE' :
             case 'ORDER_CREATE' :
@@ -134,11 +152,9 @@ class InterfaceDoliCarTriggers extends DolibarrTriggers
 
                     $registrationCertificateFr->add_object_linked($object->element, $object->id);
 
-                    $object->note_public  = $langs->transnoentities('DoliCarRegistrationNumber') . ' : ' . (dol_strlen($object->array_options['options_registration_number']) > 0 ? $object->array_options['options_registration_number'] : $langs->transnoentities('NoData')) . '<br>';
-                    $object->note_public .= $langs->transnoentities('VehicleModel') . ' : ' . (dol_strlen($object->array_options['options_vehicle_model']) > 0 ? $object->array_options['options_vehicle_model'] : $langs->transnoentities('NoData')) . '<br>';
-                    $object->note_public .= $langs->transnoentities('VINNumber') . ' : ' . (dol_strlen($object->array_options['options_VIN_number']) > 0 ? $object->array_options['options_VIN_number'] : $langs->transnoentities('NoData')) . '<br>';
-                    $object->note_public .= $langs->transnoentities('FirstRegistrationDate') . ' : ' . ($object->array_options['options_first_registration_date'] > 0 ? dol_print_date($object->array_options['options_first_registration_date'], 'day') : $langs->transnoentities('NoData')) . '<br>';
-                    $object->note_public .= $langs->transnoentities('Mileage') . ' : ' . ($object->array_options['options_mileage'] > 0 ? price($object->array_options['options_mileage'], 0,'',1, 0) : 0) . ' ' . $langs->trans('km') . '<br>';
+                    // The vehicle block joins the note typed or copied at creation, it does not replace it (issue #328)
+                    require_once __DIR__ . '/../../lib/dolicar_registrationcertificatefr.lib.php';
+                    $object->note_public = dolicar_merge_vehicle_note($object->note_public, dolicar_get_vehicle_note_block($object));
 
                     $object->setValueFrom('note_public', $object->note_public);
                 }

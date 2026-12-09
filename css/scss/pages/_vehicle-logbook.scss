@@ -178,6 +178,11 @@
       padding-bottom: 76px; // room for the fixed bottom navigation bar
     }
 
+    // "Install the application" banner of Saturne, above the plate search
+    .plv2-content > .saturne-pwa-install {
+      margin-bottom: 16px;
+    }
+
     .plv2-form {
       padding: 6px;
       padding-bottom: 64px; // room for sticky submit

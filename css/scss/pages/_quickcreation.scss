@@ -97,16 +97,8 @@
     text-align: center;
   }
 
-  // Source dropdown
-  .qc-source-wrap {
-    position: relative;
-    display: inline-block;
-    min-width: 280px;
-
-    &.open .qc-source-menu { display: block; }
-  }
-
-  .qc-source-btn {
+  // API of the search (read-only, set in the module settings)
+  .qc-source {
     background: #eff6ff;
     border: 1px solid #93c5fd;
     border-radius: 4px;
@@ -114,96 +106,11 @@
     font-size: 13px;
     color: #1e40af;
     font-weight: 500;
-    cursor: pointer;
-    width: 100%;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 8px;
-    font-family: inherit;
 
-    &:hover { border-color: #1571d3; }
-
-    .qc-source-text {
-      flex: 1;
-      text-align: left;
-    }
-
-    i.globe { color: #1571d3; }
-    i.chevron { color: #5b6470; font-size: 11px; }
-  }
-
-  .qc-source-menu {
-    display: none;
-    position: absolute;
-    top: calc(100% + 4px);
-    right: 0;
-    width: 360px;
-    background: white;
-    border: 1px solid #c8ccd2;
-    border-radius: 6px;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
-    z-index: 50;
-    overflow: hidden;
-  }
-
-  .qc-source-option {
-    padding: 12px 14px;
-    cursor: pointer;
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    border-bottom: 1px solid #eef0f3;
-
-    &:last-child { border-bottom: none; }
-    &:hover { background: #f4f5f7; }
-
-    .qc-opt-radio {
-      width: 16px;
-      height: 16px;
-      border: 2px solid #c8ccd2;
-      border-radius: 50%;
-      flex-shrink: 0;
-      position: relative;
-    }
-
-    &.selected .qc-opt-radio {
-      border-color: #1571d3;
-
-      &::after {
-        content: '';
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        width: 8px;
-        height: 8px;
-        background: #1571d3;
-        border-radius: 50%;
-      }
-    }
-
-    .qc-opt-content { flex: 1; }
-
-    .qc-opt-title {
-      font-size: 13px;
-      color: #1d2937;
-      font-weight: 600;
-      margin-bottom: 2px;
-    }
-
-    .qc-opt-desc {
-      font-size: 11px;
-      color: #5b6470;
-      margin-bottom: 4px;
-    }
-
-    .qc-opt-meta {
-      font-size: 11px;
-      color: #1571d3;
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
+    i { color: #1571d3; }
   }
 
   // Form rows
@@ -482,6 +389,13 @@
   // Select2 selectors sitting in a qc-field-wrapper (no left-padding icon)
   .qc-select-wrapper {
     .select2-container { flex: 1; }
+
+    // Multiselect (tags): Dolibarr wraps its select2 in a span, which takes the remaining width instead
+    > span[class^='multiselectarray'] {
+      flex: 1;
+
+      .select2-container { width: 100% !important; }
+    }
   }
 
   // Form actions
@@ -515,7 +429,6 @@
     .qc-step-arrow { display: none; }
     .qc-step { min-width: 100%; }
     .qc-form-row { grid-template-columns: 1fr; gap: 4px; }
-    .qc-source-menu { width: 100%; right: auto; left: 0; }
     .qc-section-header { flex-direction: column; align-items: flex-start; }
   }
 }
