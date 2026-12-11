@@ -138,7 +138,8 @@ class modDoliCar extends DolibarrModules
                     'invoicelist',
                     'main',
                     'publiccontrol',
-                    'emailtemplates'
+                    'emailtemplates',
+                    'searchform'
                 ]
             ],
             // Set this to 1 if features of module are opened to external users
