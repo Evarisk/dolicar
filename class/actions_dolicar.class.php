@@ -332,6 +332,31 @@ class ActionsDoliCar
     }
 
     /**
+     * Overloading the addSearchEntry function : replacing the parent's function with the one below
+     *
+     * @param  array $parameters Hook metadata (context, etc...)
+     * @return int               0 < on error, 0 on success, 1 to replace standard code
+     */
+    public function addSearchEntry(array $parameters): int
+    {
+        global $langs, $user;
+
+        if (strpos($parameters['context'], 'searchform') !== false && $user->hasRight('dolicar', 'registrationcertificatefr', 'read')) {
+            $langs->load('dolicar@dolicar');
+
+            $this->results['searchintoregistrationcertificatefr'] = [
+                'position' => 43638010,
+                'img'      => 'fontawesome_fa-car_fas_#d35968',
+                'label'    => $langs->trans('Registrationcertificatefrs'),
+                'text'     => img_picto('', 'fontawesome_fa-car_fas_#d35968', 'class="pictofixedwidth"') . $langs->trans('Registrationcertificatefrs'),
+                'url'      => dol_buildpath('/dolicar/view/registrationcertificatefr/registrationcertificatefr_list.php', 1) . '?mainmenu=dolicar' . (!empty($parameters['search_boxvalue']) ? '&search_all=' . urlencode($parameters['search_boxvalue']) : '')
+            ];
+        }
+
+        return 0; // or return 1 to replace standard code
+    }
+
+    /**
      * Overloading the emailElementlist function : replacing the parent's function with the one below
      *
      * Declare the problem report template type so it can be picked in the email templates admin page
