@@ -251,8 +251,8 @@ if (empty($resHook)) {
                             $productLot->fk_product = $fkProduct;
                             $fkLot                  = $productLot->create($user);
                             $isNewLot               = $fkLot > 0;
-                            if ($fkLot == -1) {
-                                $fkLot = $productLot->fetch(0, $fkProduct, $vin);
+                            if ($fkLot == -1 && $productLot->fetch(0, $fkProduct, $vin) > 0) {
+                                $fkLot = $productLot->id;
                             }
                         } elseif ($fkProduct > 0) {
                             $fkLot    = create_default_product_lot($fkProduct);
@@ -379,7 +379,7 @@ if (empty($resHook)) {
         }
 
         $object->a_registration_number           = strtoupper(GETPOST('a_registration_number', 'alphanohtml'));
-        $object->fk_soc                          = $fkSoc;
+        $object->fk_soc                          = $fkSoc > 0 ? $fkSoc : null;
         $object->fk_product                      = GETPOSTINT('fk_product');
         $object->fk_lot                          = GETPOSTINT('fk_lot');
         $object->b_first_registration_date       = dol_mktime(0, 0, 0, GETPOSTINT('b_first_registration_datemonth'), GETPOSTINT('b_first_registration_dateday'), GETPOSTINT('b_first_registration_dateyear'));
@@ -396,7 +396,9 @@ if (empty($resHook)) {
         $object->v7_co2_emission                 = GETPOSTINT('v7_co2_emission');
 
         if ($existingDraftId > 0) {
-            $result = $object->update($user);
+            // Last step of the wizard : the draft of the plate search becomes an active vehicle
+            $isDraft  = (int) $object->status === RegistrationCertificateFr::STATUS_DRAFT;
+            $result   = $isDraft ? $object->validateDraft($user) : $object->update($user);
             $resultId = $object->id;
         } else {
             $result = $object->create($user);
