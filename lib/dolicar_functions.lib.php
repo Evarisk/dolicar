@@ -24,10 +24,11 @@
 /**
  * Create default product lot
  *
- * @param  int $productID    Product ID
- * @return int $productLotID 0 < if KO, Product lot ID created
+ * @param  int  $productID    Product ID
+ * @param  bool $putInStock   true = put one unit in the default warehouse, false = the caller does it
+ * @return int  $productLotID 0 < if KO, Product lot ID created
  */
-function create_default_product_lot(int $productID): int
+function create_default_product_lot(int $productID, bool $putInStock = true): int
 {
     // Global variables definitions
     global $db, $langs, $user;
@@ -44,13 +45,38 @@ function create_default_product_lot(int $productID): int
 
     $productLotID = $productLot->create($user);
     if ($productLotID > 0) {
-        $product = new Product($db);
-        $product->fetch($productID);
-        $product->correct_stock_batch($user, getDolGlobalInt('DOLICAR_DEFAULT_WAREHOUSE_ID'), 1, 0, $langs->transnoentities('ClientVehicle'),0,'','', $productLot->batch,'','dolicar_registrationcertificate',0);
+        if ($putInStock) {
+            $product = new Product($db);
+            $product->fetch($productID);
+            $product->correct_stock_batch($user, getDolGlobalInt('DOLICAR_DEFAULT_WAREHOUSE_ID'), 1, 0, $langs->transnoentities('ClientVehicle'), 0, '', '', $productLot->batch, '', 'dolicar_registrationcertificate', 0);
+        }
         return $productLotID;
     } else {
         return -1;
     }
+}
+
+/**
+ * Tell whether a product lot has already been through the stock
+ *
+ * The unit of a vehicle is put in stock once: a lot that already has a movement, even sold or moved since,
+ * must not receive another one
+ *
+ * @param  int  $productLotID Product lot ID
+ * @return bool               true = the lot has at least one stock movement
+ */
+function dolicar_product_lot_has_movement(int $productLotID): bool
+{
+    global $db;
+
+    $sql  = 'SELECT sm.rowid FROM ' . $db->prefix() . 'stock_mouvement AS sm';
+    $sql .= ' INNER JOIN ' . $db->prefix() . 'product_lot AS pl ON pl.fk_product = sm.fk_product AND pl.batch = sm.batch';
+    $sql .= ' WHERE pl.rowid = ' . $productLotID;
+    $sql .= $db->plimit(1);
+
+    $resql = $db->query($sql);
+
+    return $resql && $db->num_rows($resql) > 0;
 }
 
 /**
