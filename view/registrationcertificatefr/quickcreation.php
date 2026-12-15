@@ -251,8 +251,8 @@ if (empty($resHook)) {
                             $productLot->fk_product = $fkProduct;
                             $fkLot                  = $productLot->create($user);
                             $isNewLot               = $fkLot > 0;
-                            if ($fkLot == -1) {
-                                $fkLot = $productLot->fetch(0, $fkProduct, $vin);
+                            if ($fkLot == -1 && $productLot->fetch(0, $fkProduct, $vin) > 0) {
+                                $fkLot = $productLot->id;
                             }
                         } elseif ($fkProduct > 0) {
                             $fkLot    = create_default_product_lot($fkProduct);
