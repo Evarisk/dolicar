@@ -117,8 +117,8 @@ if ($api == 'apiplaqueimmatriculation.com') {
             $productLot->fk_product = $productId;
             $productLotID    = $productLot->create($user);
             $isNewProductLot = $productLotID > 0;
-            if ($productLotID == -1) {
-                $productLotID = $productLot->fetch(0, $productId, $vin);
+            if ($productLotID == -1 && $productLot->fetch(0, $productId, $vin) > 0) {
+                $productLotID = $productLot->id;
             }
         } else {
             // VIN absent from API response: fall back to a default lot so data mapping can proceed
@@ -271,13 +271,21 @@ if ($api == 'immatriculationapi.com') {
             }
         }
 
-        $productLot->batch      = $registrationCertificateObject->ExtendedData->numSerieMoteur;
-        $productLot->fk_product = $productId;
+        $vin = isset($registrationCertificateObject->ExtendedData->numSerieMoteur) ? trim((string) $registrationCertificateObject->ExtendedData->numSerieMoteur) : '';
 
-        $productLotID    = $productLot->create($user);
-        $isNewProductLot = $productLotID > 0;
-        if ($productLotID == -1) {
-            $productLotID = $productLot->fetch(0, $productId, $registrationCertificateObject->ExtendedData->numSerieMoteur);
+        if (!empty($vin)) {
+            $productLot->batch      = $vin;
+            $productLot->fk_product = $productId;
+            $productLotID    = $productLot->create($user);
+            $isNewProductLot = $productLotID > 0;
+            if ($productLotID == -1 && $productLot->fetch(0, $productId, $vin) > 0) {
+                $productLotID = $productLot->id;
+            }
+        } else {
+            // VIN absent from API response: fall back to a default lot so data mapping can proceed
+            // Its unit is already put in stock by create_default_product_lot()
+            $productLotID    = create_default_product_lot($productId);
+            $isNewProductLot = false;
         }
         if ($isNewProductLot) {
             $product->correct_stock_batch($user, GETPOSTINT('warehouse_id') > 0 ? GETPOSTINT('warehouse_id') : getDolGlobalInt('DOLICAR_DEFAULT_WAREHOUSE_ID'), 1, 0, $langs->transnoentities('ClientVehicle'), 0, '', '', $productLot->batch, '', 'dolicar_registrationcertificate', 0);
