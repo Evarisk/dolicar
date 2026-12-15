@@ -307,6 +307,7 @@ class RegistrationCertificateFr extends SaturneObject
 
     /**
      * Create object into database
+     * If a plate search left a draft for this vehicle, the draft is completed and validated instead
      *
      * @param  User        $user      User that creates
      * @param  int<0,1>    $noTrigger 0 = launch triggers after, 1 = disable triggers
@@ -314,25 +315,86 @@ class RegistrationCertificateFr extends SaturneObject
      */
     public function create(User $user, int $noTrigger = 0): int
     {
-        global $langs;
-
         $registrationNumber          = normalize_registration_number(dol_strtoupper($this->a_registration_number));
         $this->ref                   = $registrationNumber;
         $this->a_registration_number = $registrationNumber;
 
         if ($this->status !== self::STATUS_DRAFT) {
-            if (empty($this->fk_product) || $this->fk_product == -1) {
-                $this->fk_product = getDolGlobalInt('DOLICAR_DEFAULT_VEHICLE');
+            if ($this->takeOverDraft()) {
+                return $this->validateDraft($user, $noTrigger) > 0 ? $this->id : -1;
             }
-            if (empty($this->fk_lot) || $this->fk_lot == -1) {
-                $this->fk_lot = create_default_product_lot($this->fk_product);
-            }
-            if (empty($this->d1_vehicle_brand) || $this->d1_vehicle_brand == -1) {
-                $this->d1_vehicle_brand = $langs->transnoentities('DefaultBrand');
-            }
+            $this->setVehicleDefaults();
         }
 
         return $this->createCommon($user, $noTrigger);
+    }
+
+    /**
+     * Turn a draft into an active vehicle, with the same defaults as a creation
+     *
+     * @param  User       $user      User that validates
+     * @param  int<0,1>   $noTrigger 0 = launch triggers after, 1 = disable triggers
+     * @return int<-1,max>           Return integer 0 < if KO, > 0 if OK
+     */
+    public function validateDraft(User $user, int $noTrigger = 0): int
+    {
+        $this->status = self::STATUS_VALIDATED;
+        $this->setVehicleDefaults();
+
+        return $this->update($user, $noTrigger);
+    }
+
+    /**
+     * Take the place of the draft left by a plate search
+     * The draft already holds the ref, unique per entity : creating the vehicle beside it would be refused
+     *
+     * @return bool true = the object now carries the ID of the draft, false = no draft for this ref
+     */
+    private function takeOverDraft(): bool
+    {
+        global $conf;
+
+        // No plate : the ref is the same sentinel for every vehicle, the draft may be another one
+        if ($this->ref == -1) {
+            return false;
+        }
+
+        $draft = new self($this->db);
+        if ($draft->fetch(0, $this->ref, ' AND t.status = ' . self::STATUS_DRAFT . ' AND t.entity = ' . ((int) $conf->entity)) <= 0) {
+            return false;
+        }
+
+        // Fields the form does not offer (API answer, rubrics hidden in the setup) keep the values of the draft
+        foreach ($this->fields as $key => $field) {
+            $notInForm = empty($field['visible']) || in_array($key, ['date_creation', 'fk_user_creat'], true);
+            if ($key !== 'rowid' && $notInForm && empty($this->$key)) {
+                $this->$key = $draft->$key;
+            }
+        }
+        $this->id     = $draft->id;
+        $this->entity = $draft->entity;
+
+        return true;
+    }
+
+    /**
+     * Set the default product, product lot and brand of an active vehicle saved without them
+     *
+     * @return void
+     */
+    private function setVehicleDefaults(): void
+    {
+        global $langs;
+
+        if (empty($this->fk_product) || $this->fk_product == -1) {
+            $this->fk_product = getDolGlobalInt('DOLICAR_DEFAULT_VEHICLE');
+        }
+        if (empty($this->fk_lot) || $this->fk_lot == -1) {
+            $this->fk_lot = create_default_product_lot($this->fk_product);
+        }
+        if (empty($this->d1_vehicle_brand) || $this->d1_vehicle_brand == -1) {
+            $this->d1_vehicle_brand = $langs->transnoentities('DefaultBrand');
+        }
     }
 
     /**
@@ -582,18 +644,12 @@ class RegistrationCertificateFr extends SaturneObject
         }
 
         $this->setVarsFromCarteGriseJson($data);
-        $this->status = self::STATUS_VALIDATED;
 
         if ($result > 0) {
-            // Complete and validate the existing draft: apply the same defaults as create() on validation
-            if (empty($this->fk_product) || $this->fk_product == -1) {
-                $this->fk_product = getDolGlobalInt('DOLICAR_DEFAULT_VEHICLE');
-            }
-            if (empty($this->fk_lot) || $this->fk_lot == -1) {
-                $this->fk_lot = create_default_product_lot($this->fk_product);
-            }
-            return $this->update($user) > 0 ? $this->id : -3;
+            return $this->validateDraft($user) > 0 ? $this->id : -3;
         }
+
+        $this->status = self::STATUS_VALIDATED;
 
         return $this->create($user) > 0 ? $this->id : -3;
     }
