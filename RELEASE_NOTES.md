@@ -1,25 +1,33 @@
-# [DoliCar] [23.5.0] - Cartes grises dans la recherche globale - Recherche par numéro de châssis
+# [DoliCar] [23.5.1] - Cartes grises actives dès leur création - Bon numéro de châssis après une recherche de plaque
 
-Description : une carte grise se retrouve depuis le champ « Rechercher » du menu de gauche, par sa plaque ou par son numéro de châssis.
+Description : une carte grise créée après une recherche de plaque devient tout de suite un véhicule actif, avec le bon numéro de châssis. **Mise à jour recommandée pour toutes les instances qui utilisent la recherche de plaque.**
 
-**Cette version demande Saturne 23.15.0 ou supérieur.**
+**Cette version demande Saturne 23.16.0 ou supérieur.**
 
-## Nouvelles fonctionnalités et innovations
+## Améliorations & corrections
 
-### Retrouver une carte grise
+### Création d'une carte grise après une recherche de plaque
 
-* **Dans la recherche globale** : « Cartes grises » s'ajoute aux choix du champ « Rechercher » du menu de gauche. Tapez une plaque, choisissez « Cartes grises » : la liste s'ouvre, déjà filtrée. L'entrée apparaît pour les utilisateurs qui ont le droit de lire les cartes grises.
+* **Ajout rapide** : la carte grise restait en « Brouillon », sans bouton pour l'activer. Elle est maintenant « Actif » dès le clic sur « Créer », et son service de réparation est créé si cette option est en place.
 
-<img src="https://raw.githubusercontent.com/nicolas-eoxia/dolicar/refs/heads/assets/release-23.5.0/recherche-globale.png" alt="Champ Rechercher du menu de gauche avec la saisie AB-123 et la liste des recherches possibles : Question, Modèle, Contrôle, Questionnaire, Risques professionnels… et Cartes grises, encadrée en orange, en dernière position">
+<img src="https://raw.githubusercontent.com/nicolas-eoxia/dolicar/0fe332d715a3ef9b1b2331e4250588769249bd10/dolicar-656/2-ajout-rapide-apres.png" alt="Fiche d'une carte grise après un ajout rapide : le statut Actif en haut à droite, la plaque, le produit et le numéro de châssis">
 
-* **Dans la liste des cartes grises** : la recherche porte sur la plaque et, désormais, sur le numéro de châssis. Quelques caractères suffisent. Avec Saturne 23.15.0, le champ de recherche et sa loupe se trouvent à côté du titre de la liste.
+* **Formulaire « Nouvelle carte grise »** : « Créer » était refusé avec le message « Référence utilisée pour la création existe déjà ». La carte grise est maintenant créée, active et complète.
 
-<img src="https://raw.githubusercontent.com/nicolas-eoxia/dolicar/refs/heads/assets/release-23.5.0/liste-filtree.png" alt="Liste des cartes grises après la recherche AB-123 : le champ de recherche et sa loupe à côté du titre, le rappel « Rechercher le critère AB-123 dans les champs Réf., Numéro de châssis », et un seul véhicule affiché, AB-123-CD">
+<img src="https://raw.githubusercontent.com/nicolas-eoxia/dolicar/0fe332d715a3ef9b1b2331e4250588769249bd10/dolicar-656/4-nouveau-apres.png" alt="Fiche d'une carte grise créée depuis le formulaire Nouvelle carte grise : statut Actif, numéro de châssis repris de la recherche">
+
+* **Carte grise déjà bloquée en brouillon** : refaites l'ajout rapide sur sa plaque, elle devient active. Cette recherche ne consomme pas de jeton.
+
+### Numéro de châssis
+
+* Quand un numéro de châssis était déjà connu de Dolibarr, par exemple pour un véhicule supprimé puis recréé, l'ajout rapide pouvait rattacher la carte grise au numéro d'un autre véhicule. Le formulaire « Nouvelle carte grise », lui, en inventait un nouveau. Le bon numéro est maintenant repris. Les fiches déjà créées ne sont pas corrigées : en cas de doute, vérifiez leur numéro de châssis.
+* Avec immatriculationapi.com, le formulaire « Nouvelle carte grise » restait vide quand la réponse ne contenait pas de numéro de châssis. Il est maintenant prérempli, avec un numéro provisoire.
 
 ## Testez les nouveautés maintenant
 
-**Allez tester la recherche des cartes grises sur la démo : [https://demodoli.digirisk.com/](https://demodoli.digirisk.com/)**
+**Allez tester l'ajout rapide d'une carte grise sur la démo : [https://demodoli.digirisk.com/](https://demodoli.digirisk.com/)**
 
-## Comparaison des versions [23.4.0](https://github.com/Evarisk/dolicar/compare/23.4.0...23.5.0) et 23.5.0
+## Comparaison des versions [23.5.0](https://github.com/Evarisk/dolicar/compare/23.5.0...23.5.1) et 23.5.1
 
-* [#650] [Search] feat: cartes grises dans la recherche globale, recherche par numéro de châssis [`c588380a`](https://github.com/Evarisk/dolicar/commit/c588380a)
+* [#656] [RegistrationCertificateFr] fix: la recherche de plaque garde le bon numéro de châssis [`58bdd9c3`](https://github.com/Evarisk/dolicar/commit/58bdd9c3)
+* [#656] [RegistrationCertificateFr] fix: la carte grise créée après une recherche de plaque devient active [`903612cf`](https://github.com/Evarisk/dolicar/commit/903612cf)
