@@ -25,13 +25,14 @@
  * Create default product lot
  *
  * @param  int  $productID    Product ID
- * @param  bool $putInStock   true = put one unit in the default warehouse, false = the caller does it
+ * @param  bool $putInStock   true = put one unit in stock, false = the caller does it
+ * @param  int  $warehouseID  Warehouse that receives the unit, 0 = default warehouse
  * @return int  $productLotID 0 < if KO, Product lot ID created
  */
-function create_default_product_lot(int $productID, bool $putInStock = true): int
+function create_default_product_lot(int $productID, bool $putInStock = true, int $warehouseID = 0): int
 {
     // Global variables definitions
-    global $db, $langs, $user;
+    global $db, $user;
 
     // Load Dolibarr libraries
     require_once DOL_DOCUMENT_ROOT . '/core/lib/ticket.lib.php';
@@ -46,14 +47,41 @@ function create_default_product_lot(int $productID, bool $putInStock = true): in
     $productLotID = $productLot->create($user);
     if ($productLotID > 0) {
         if ($putInStock) {
-            $product = new Product($db);
-            $product->fetch($productID);
-            $product->correct_stock_batch($user, getDolGlobalInt('DOLICAR_DEFAULT_WAREHOUSE_ID'), 1, 0, $langs->transnoentities('ClientVehicle'), 0, '', '', $productLot->batch, '', 'dolicar_registrationcertificate', 0);
+            dolicar_put_vehicle_in_stock($productLotID, $warehouseID);
         }
         return $productLotID;
     } else {
         return -1;
     }
+}
+
+/**
+ * Put the unit of a vehicle in stock
+ *
+ * @param  int $productLotID Product lot ID of the vehicle
+ * @param  int $warehouseID  Warehouse that receives the unit, 0 = default warehouse
+ * @return int               0 < if KO, > 0 if OK
+ */
+function dolicar_put_vehicle_in_stock(int $productLotID, int $warehouseID = 0): int
+{
+    global $db, $langs, $user;
+
+    require_once DOL_DOCUMENT_ROOT . '/product/class/product.class.php';
+    require_once DOL_DOCUMENT_ROOT . '/product/stock/class/productlot.class.php';
+
+    $product    = new Product($db);
+    $productLot = new Productlot($db);
+    if ($productLot->fetch($productLotID) <= 0 || $product->fetch($productLot->fk_product) <= 0) {
+        return -1;
+    }
+
+    $warehouseID = $warehouseID > 0 ? $warehouseID : getDolGlobalInt('DOLICAR_DEFAULT_WAREHOUSE_ID');
+    $result      = $product->correct_stock_batch($user, $warehouseID, 1, 0, $langs->transnoentities('ClientVehicle'), 0, '', '', $productLot->batch, '', 'dolicar_registrationcertificate', 0);
+    if ($result <= 0) {
+        dol_syslog(__FUNCTION__ . ' lot ' . $productLotID . ', warehouse ' . $warehouseID . ': ' . $product->error, LOG_ERR);
+    }
+
+    return $result;
 }
 
 /**

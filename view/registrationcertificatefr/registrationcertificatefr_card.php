@@ -152,6 +152,10 @@ if (empty($resHook)) {
         require_once __DIR__ . '/../../core/tpl/dolicar_registrationcertificatefr_immatriculation_api_fetch_action.tpl.php';
     }
 
+    if ($action == 'add') {
+        $object->warehouseForNewLot = GETPOSTINT('warehouse_id');
+        $object->newLotToStock      = GETPOSTINT('new_lot_id');
+    }
 
     // An archived vehicle (sold, out of the fleet) is read-only : reactivate it first
     if ($object->id > 0 && $object->isArchived() && in_array($action, ['edit', 'update', 'update_extras', 'set_societe', 'set_project'], true)) {
@@ -274,6 +278,8 @@ if ($action == 'create') {
     print '<form method="POST" action="'.$_SERVER["PHP_SELF"].'" id="registrationcertificatefr_form">';
     print '<input type="hidden" name="token" value="'.newToken().'">';
     print '<input type="hidden" name="action" value="add">';
+    // Lot created by the plate search, put in stock with the vehicle
+    print '<input type="hidden" name="new_lot_id" value="' . GETPOSTINT('new_lot_id') . '">';
     if ($backtopage) {
         print '<input type="hidden" name="backtopage" value="' . $backtopage . '">';
     }
