@@ -287,6 +287,16 @@ class RegistrationCertificateFr extends SaturneObject
     public $fk_user_modif;
 
     /**
+     * @var int Warehouse that receives the unit of a new vehicle, 0 = default warehouse
+     */
+    public $warehouseForNewLot = 0;
+
+    /**
+     * @var int Product lot created by a plate search, put in stock once the vehicle is created
+     */
+    public $newLotToStock = 0;
+
+    /**
      * Constructor
      *
      * @param DoliDB $db Database handler
@@ -321,12 +331,33 @@ class RegistrationCertificateFr extends SaturneObject
 
         if ($this->status !== self::STATUS_DRAFT) {
             if ($this->takeOverDraft()) {
-                return $this->validateDraft($user, $noTrigger) > 0 ? $this->id : -1;
+                $result = $this->validateDraft($user, $noTrigger) > 0 ? $this->id : -1;
+            } else {
+                $this->setVehicleDefaults();
+                $result = $this->createCommon($user, $noTrigger);
             }
-            $this->setVehicleDefaults();
+            if ($result > 0) {
+                $this->putNewLotInStock();
+            }
+
+            return $result;
         }
 
         return $this->createCommon($user, $noTrigger);
+    }
+
+    /**
+     * Put in stock the lot created by the plate search, unless the user picked another one since
+     *
+     * @return void
+     */
+    private function putNewLotInStock(): void
+    {
+        $productLotID = (int) $this->fk_lot;
+
+        if ($productLotID > 0 && $productLotID == $this->newLotToStock && !dolicar_product_lot_has_movement($productLotID)) {
+            dolicar_put_vehicle_in_stock($productLotID, $this->warehouseForNewLot);
+        }
     }
 
     /**
@@ -390,7 +421,7 @@ class RegistrationCertificateFr extends SaturneObject
             $this->fk_product = getDolGlobalInt('DOLICAR_DEFAULT_VEHICLE');
         }
         if (empty($this->fk_lot) || $this->fk_lot == -1) {
-            $this->fk_lot = create_default_product_lot($this->fk_product);
+            $this->fk_lot = create_default_product_lot($this->fk_product, true, $this->warehouseForNewLot);
         }
         if (empty($this->d1_vehicle_brand) || $this->d1_vehicle_brand == -1) {
             $this->d1_vehicle_brand = $langs->transnoentities('DefaultBrand');

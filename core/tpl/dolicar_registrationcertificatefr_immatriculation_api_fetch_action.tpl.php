@@ -123,11 +123,12 @@ if ($api == 'apiplaqueimmatriculation.com') {
         } else {
             // VIN absent from API response: fall back to a default lot so data mapping can proceed
             $productLotID    = create_default_product_lot($productId, false);
-            $isNewProductLot = $productLotID > 0 && $productLot->fetch($productLotID) > 0;
+            $isNewProductLot = $productLotID > 0;
         }
 
-        if ($isNewProductLot) {
-            $product->correct_stock_batch($user, GETPOSTINT('warehouse_id') > 0 ? GETPOSTINT('warehouse_id') : getDolGlobalInt('DOLICAR_DEFAULT_WAREHOUSE_ID'), 1, 0, $langs->transnoentities('ClientVehicle'), 0, '', '', $productLot->batch, '', 'dolicar_registrationcertificate', 0);
+        // In the creation form, the unit waits for the vehicle: the user has not picked the warehouse yet
+        if ($isNewProductLot && !empty($createRegistrationCertificate)) {
+            dolicar_put_vehicle_in_stock($productLotID, GETPOSTINT('warehouse_id'));
         }
 
         if ($productId > 0 && $productLotID > 0) {
@@ -196,6 +197,7 @@ if ($api == 'apiplaqueimmatriculation.com') {
 
                 $_POST['fk_product'] = $productId;
                 $_POST['fk_lot']     = $productLotID;
+                $_POST['new_lot_id'] = dolicar_product_lot_has_movement($productLotID) ? 0 : $productLotID;
 
                 $finalRegistrationNumber = isset($registrationCertificateObject->plaque) ? $registrationCertificateObject->plaque : $registrationNumber;
 
@@ -284,10 +286,11 @@ if ($api == 'immatriculationapi.com') {
         } else {
             // VIN absent from API response: fall back to a default lot so data mapping can proceed
             $productLotID    = create_default_product_lot($productId, false);
-            $isNewProductLot = $productLotID > 0 && $productLot->fetch($productLotID) > 0;
+            $isNewProductLot = $productLotID > 0;
         }
-        if ($isNewProductLot) {
-            $product->correct_stock_batch($user, GETPOSTINT('warehouse_id') > 0 ? GETPOSTINT('warehouse_id') : getDolGlobalInt('DOLICAR_DEFAULT_WAREHOUSE_ID'), 1, 0, $langs->transnoentities('ClientVehicle'), 0, '', '', $productLot->batch, '', 'dolicar_registrationcertificate', 0);
+        // In the creation form, the unit waits for the vehicle: the user has not picked the warehouse yet
+        if ($isNewProductLot && !empty($createRegistrationCertificate)) {
+            dolicar_put_vehicle_in_stock($productLotID, GETPOSTINT('warehouse_id'));
         }
 
         if ($productId > 0 && $productLotID > 0) {
@@ -337,6 +340,7 @@ if ($api == 'immatriculationapi.com') {
             } else {
                 $_POST['fk_product'] = $productId;
                 $_POST['fk_lot']     = $productLotID;
+                $_POST['new_lot_id'] = dolicar_product_lot_has_movement($productLotID) ? 0 : $productLotID;
 
                 $registrationDateArray = str_split($registrationCertificateObject->ExtendedData->datePremiereMiseCirculation, 2);
 
