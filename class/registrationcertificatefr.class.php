@@ -29,6 +29,7 @@ require_once DOL_DOCUMENT_ROOT . '/core/lib/admin.lib.php';
 
 // Load DoliCar libraries
 require_once __DIR__ .'/../lib/dolicar_functions.lib.php';
+require_once __DIR__ . '/../lib/dolicar_registrationcertificatefr.lib.php';
 
 /**
  * Class for RegistrationCertificateFr
