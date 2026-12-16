@@ -851,7 +851,7 @@ class RegistrationCertificateFr extends SaturneObject
                             } else {
                                 // Valid cached draft: return without consuming API token
                                 setEventMessages($langs->trans('LicencePlateInformationsFromDatabase'), []);
-                                return ['api' => $api, 'data' => $draftData, 'draft_id' => $draftId, 'from_cache' => true];
+                                return ['api' => $this->getApiFromResponse($draftData, $api), 'data' => $draftData, 'draft_id' => $draftId, 'from_cache' => true];
                             }
                         }
                     } else {
@@ -985,6 +985,25 @@ class RegistrationCertificateFr extends SaturneObject
         }
 
         return [];
+    }
+
+    /**
+     * Tell which API gave an answer kept in a draft: the provider set today may not be the one of the search
+     *
+     * @param  mixed  $data       Decoded answer
+     * @param  string $defaultApi API returned when the shape of the answer is not known
+     * @return string             API name
+     */
+    private function getApiFromResponse($data, string $defaultApi): string
+    {
+        if (isset($data->ExtendedData) || isset($data->CarMake)) {
+            return 'immatriculationapi.com';
+        }
+        if (isset($data->marque) || isset($data->plaque)) {
+            return 'apiplaqueimmatriculation.com';
+        }
+
+        return $defaultApi;
     }
 
     /**
