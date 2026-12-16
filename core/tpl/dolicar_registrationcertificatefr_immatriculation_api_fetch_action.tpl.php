@@ -122,8 +122,8 @@ if ($api == 'apiplaqueimmatriculation.com') {
             }
         } else {
             // VIN absent from API response: fall back to a default lot so data mapping can proceed
-            $productLotID    = create_default_product_lot($productId);
-            $isNewProductLot = $productLotID > 0;
+            $productLotID    = create_default_product_lot($productId, false);
+            $isNewProductLot = $productLotID > 0 && $productLot->fetch($productLotID) > 0;
         }
 
         if ($isNewProductLot) {
@@ -283,9 +283,8 @@ if ($api == 'immatriculationapi.com') {
             }
         } else {
             // VIN absent from API response: fall back to a default lot so data mapping can proceed
-            // Its unit is already put in stock by create_default_product_lot()
-            $productLotID    = create_default_product_lot($productId);
-            $isNewProductLot = false;
+            $productLotID    = create_default_product_lot($productId, false);
+            $isNewProductLot = $productLotID > 0 && $productLot->fetch($productLotID) > 0;
         }
         if ($isNewProductLot) {
             $product->correct_stock_batch($user, GETPOSTINT('warehouse_id') > 0 ? GETPOSTINT('warehouse_id') : getDolGlobalInt('DOLICAR_DEFAULT_WAREHOUSE_ID'), 1, 0, $langs->transnoentities('ClientVehicle'), 0, '', '', $productLot->batch, '', 'dolicar_registrationcertificate', 0);
