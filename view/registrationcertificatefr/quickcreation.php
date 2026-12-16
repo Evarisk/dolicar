@@ -175,6 +175,8 @@ if (empty($resHook)) {
                     $cachedDraft->fetch($draftId);
                     $fkProduct = (int) $cachedDraft->fk_product;
                     $fkLot     = (int) $cachedDraft->fk_lot;
+                    // Wizard left after the search: the lot exists but its unit is not in stock yet
+                    $isNewLot  = $fkLot > 0 && !dolicar_product_lot_has_movement($fkLot);
                 }
 
                 // Create product/lot if either reference is missing (fresh call or cache with incomplete draft)
@@ -255,7 +257,7 @@ if (empty($resHook)) {
                                 $fkLot = $productLot->id;
                             }
                         } elseif ($fkProduct > 0) {
-                            $fkLot    = create_default_product_lot($fkProduct);
+                            $fkLot    = create_default_product_lot($fkProduct, false);
                             $isNewLot = $fkLot > 0;
                         }
 
@@ -407,7 +409,7 @@ if (empty($resHook)) {
 
         if ($result > 0) {
             // Add stock to the user-selected warehouse if the lot was newly created
-            if (GETPOSTINT('is_new_lot') == 1 && $object->fk_product > 0 && $object->fk_lot > 0) {
+            if (GETPOSTINT('is_new_lot') == 1 && $object->fk_product > 0 && $object->fk_lot > 0 && !dolicar_product_lot_has_movement($object->fk_lot)) {
                 $stockProduct = new Product($db);
                 $stockProduct->fetch($object->fk_product);
                 $stockLot    = new Productlot($db);
