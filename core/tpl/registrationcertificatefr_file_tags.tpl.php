@@ -37,6 +37,7 @@ if (!empty($fileTags)) {
         $tagChoices[$tagCode] = ['label' => $langs->trans($tagInfo['label']), 'option' => $langs->trans($tagInfo['label']), 'pictofa' => $tagInfo['pictofa'], 'optionpictofa' => $tagInfo['pictofa'], 'css' => $tagInfo['css']];
     }
     $permissionToTag = $user->hasRight('dolicar', 'registrationcertificatefr', 'write');
+    // csrf-exempt: fileTag.js adds the token to this address before calling it
     $tagSaveUrl      = $_SERVER['PHP_SELF'] . '?id=' . $object->id . '&module_name=' . urlencode(GETPOST('module_name', 'alpha')) . '&object_type=' . urlencode($object->element) . '&action=set_file_tag';
 
     // The list of attached files has no hook per line: fileTag.js moves each tag into the line of its file
