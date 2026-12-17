@@ -3,7 +3,7 @@
 ## Informations
 
 - Numéro du module : 436380
-- Dernière mise à jour : 16/12/2026
+- Dernière mise à jour : 17/12/2026
 - Éditeur : [Evarisk](https://evarisk.com)
 - Thème : Eldy Menu
 - Licence : GPLv3
@@ -11,10 +11,10 @@
 
 ### Version
 
-- Version : 23.5.2
+- Version : 23.6.0
 - PHP : 7.4.33
 - Compatibilité : Dolibarr 23.0.0 - 24.0.0
-- Saturne Framework : 23.16.0
+- Saturne Framework : 23.17.0
 
 ## Liens
 
@@ -22,7 +22,7 @@
 - Demo : [Demo Dolicar](https://demodoli.digirisk.com) - ID: demo - Password: demo
 - Documentation : [Wiki DoliCar](https://wiki.dolibarr.org/index.php/Module_Dolicar)
 - Projet GitHub : [Projet DoliCar](https://github.com/Evarisk/dolicar/projects?query=is%3Aopen)
-- Saturne Framework : 23.16.0
+- Saturne Framework : 23.17.0
 - D'autres modules développés par Evarisk disponibles sur [Dolistore.com](https://dolistore.com)
 
 ## Fonctionnalités
