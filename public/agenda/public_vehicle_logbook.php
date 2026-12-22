@@ -169,6 +169,9 @@ $tripUploadSubDir  = 'vehicle_trip/' . saturne_get_upload_token($tripUploadConte
 $repairUploadContext = 'dolicar_vehicle_repair_' . $id;
 $repairUploadSubDir  = 'vehicle_repair/' . saturne_get_upload_token($repairUploadContext);
 
+// The media blocks of the page only store into these three folders
+$pageUploadSubDirs = [$problemUploadSubDir, $tripUploadSubDir, $repairUploadSubDir];
+
 /**
  * Grant the "view all third parties" right to the (anonymous) public user.
  *
@@ -236,10 +239,10 @@ if (empty($resHook)) {
         exit;
     }
 
-    // Problem report — photo upload posted by the Saturne media block (issue #443)
+    // Problem report, trip and repair — photo upload posted by the Saturne media block (issue #443)
     if ($action == 'uploadPhoto' && !empty($conf->global->MAIN_UPLOAD_DOC)) {
         $uploadSubDir = GETPOST('sub_dir', 'alpha');
-        if (!empty($uploadSubDir) && strpos($uploadSubDir, '..') === false) {
+        if (in_array($uploadSubDir, $pageUploadSubDirs, true)) {
             $uploadDir = $conf->dolicar->dir_output . '/' . $uploadSubDir;
             if (!dol_is_dir($uploadDir)) {
                 dol_mkdir($uploadDir);
@@ -272,10 +275,10 @@ if (empty($resHook)) {
         }
     }
 
-    // Problem report — voice memo upload posted by the Saturne media block (issue #443)
+    // Problem report, trip and repair — voice memo upload posted by the Saturne media block (issue #443)
     if ($action == 'add_audio' && !empty($conf->global->MAIN_UPLOAD_DOC) && !empty($_FILES['audio']['tmp_name'])) {
         $uploadSubDir = GETPOST('sub_dir', 'alpha');
-        if (!empty($uploadSubDir) && strpos($uploadSubDir, '..') === false) {
+        if (in_array($uploadSubDir, $pageUploadSubDirs, true)) {
             $fileInfo  = new finfo(FILEINFO_MIME_TYPE);
             $audioType = (string) $fileInfo->file($_FILES['audio']['tmp_name']);
             $isAudio   = strpos($audioType, 'audio/') === 0 || in_array($audioType, ['video/webm', 'video/mp4', 'application/ogg'], true);
