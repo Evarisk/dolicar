@@ -32,6 +32,7 @@ if (file_exists('../dolicar.main.inc.php')) {
 
 // load dolicar libraries
 require_once __DIR__ . '/../../class/registrationcertificatefr.class.php';
+require_once __DIR__ . '/../../lib/dolicar_functions.lib.php';
 
 // Global variables definitions
 global $conf, $db, $hookmanager, $langs, $user;
@@ -84,7 +85,7 @@ if (!$sortorder) {
 
 $objectsMetadata = saturne_get_objects_metadata();
 
-if (isModEnabled('digiquali')) {
+if (dolicar_digiquali_feature_enabled('control')) {
     // One control reference per line, the column as wide as the longest one: no minimum width that would widen the list
     $object->fields['controls'] = [
         'label'         => 'Controls',

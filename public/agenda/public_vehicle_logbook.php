@@ -70,6 +70,7 @@ if ($publicInterfaceUseSignatory) {
 
 // Load DoliCar libraries
 require_once __DIR__ . '/../../class/registrationcertificatefr.class.php';
+require_once __DIR__ . '/../../lib/dolicar_functions.lib.php';
 
 // Load DigiQuali libraries
 if ($isModEnabledDigiquali) {
@@ -113,6 +114,9 @@ if (!isModEnabled('multicompany') || $entity <= 0) {
 }
 
 $conf->setEntityValues($db, $entity);
+
+// The controls may be turned off in the Modules page of DigiQuali, entity by entity: known once the setup of this one is read
+$isModEnabledDigiquali = $isModEnabledDigiquali && dolicar_digiquali_feature_enabled('control');
 
 // Fetch optionals attributes and labels
 $extraFields->fetch_name_optionals_label($actionComm->table_element);

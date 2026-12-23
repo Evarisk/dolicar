@@ -23,6 +23,7 @@
 
 // Load DoliCar libraries
 require_once __DIR__ . '/../class/registrationcertificatefr.class.php';
+require_once __DIR__ . '/../lib/dolicar_functions.lib.php';
 
 /**
  * Class ActionsDoliCar
@@ -280,7 +281,7 @@ class ActionsDoliCar
             $this->resprints .= '</a>';
 
             // Link to the DigiQuali public quality-control interface for the linked vehicle lot
-            if (isModEnabled('digiquali')) {
+            if (dolicar_digiquali_feature_enabled('publichistory')) {
                 // Signed track id when DigiQuali provides it: an unsigned one only opens the page for a logged in user, so a
                 // link copied and sent to a customer would end on a 404
                 $digiQualiControlLib = dol_buildpath('/digiquali/lib/digiquali_control.lib.php', 0);
@@ -667,7 +668,7 @@ class ActionsDoliCar
     {
         global $conf;
 
-        if (strpos($parameters['context'], 'registrationcertificatefrlist') !== false && isModEnabled('digiquali') && $object instanceof RegistrationCertificateFr) {
+        if (strpos($parameters['context'], 'registrationcertificatefrlist') !== false && dolicar_digiquali_feature_enabled('control') && $object instanceof RegistrationCertificateFr) {
             $conf->cache['control']  = null;
             $conf->cache['controls'] = [];
 
@@ -744,7 +745,7 @@ class ActionsDoliCar
     {
         global $conf;
 
-        if (strpos($parameters['context'], 'registrationcertificatefrlist') !== false && isModEnabled('digiquali')) {
+        if (strpos($parameters['context'], 'registrationcertificatefrlist') !== false && dolicar_digiquali_feature_enabled('control')) {
             $out = [];
 
             if ($parameters['key'] == 'controls') {
