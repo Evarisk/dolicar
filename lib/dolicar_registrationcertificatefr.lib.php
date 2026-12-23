@@ -57,13 +57,17 @@ function registrationcertificatefr_prepare_head(RegistrationCertificateFr $objec
  *
  * Each entry is keyed by its short code and drives both the add-event form
  * (picto, label, selectForForms argument, field name) and the admin toggle
- * (visibility constant). The order defines the display order in the form.
+ * (visibility constant). The order defines the display order in the form. The controls are left out
+ * when DigiQuali does not offer them.
  *
  * @return array<string, array{const: string, label: string, picto: string, pictofa: string, selectarg: string, field: string}>
  */
 function dolicar_get_vehicle_event_linkable_types(): array
 {
-    return [
+    // Load DoliCar libraries
+    require_once __DIR__ . '/dolicar_functions.lib.php';
+
+    $linkableTypes = [
         'facture' => [
             'const'     => 'DOLICAR_VEHICLE_EVENT_FACTURE_ENABLED',
             'label'     => 'Invoices',
@@ -113,6 +117,12 @@ function dolicar_get_vehicle_event_linkable_types(): array
             'field'     => 'event_fk_control',
         ],
     ];
+
+    if (!dolicar_digiquali_feature_enabled('control')) {
+        unset($linkableTypes['control']);
+    }
+
+    return $linkableTypes;
 }
 
 /**

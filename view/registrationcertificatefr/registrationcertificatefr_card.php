@@ -45,6 +45,7 @@ require_once DOL_DOCUMENT_ROOT . '/product/class/html.formproduct.class.php';
 require_once __DIR__ . '/../../class/registrationcertificatefr.class.php';
 require_once __DIR__ . '/../../class/dolicardocuments/livretentretien.class.php';
 require_once __DIR__ . '/../../class/dolicardocuments/vehiclelogbookdocument.class.php';
+require_once __DIR__ . '/../../lib/dolicar_functions.lib.php';
 require_once __DIR__ . '/../../lib/dolicar_registrationcertificatefr.lib.php';
 if (isModEnabled('digiquali')) {
     dol_include_once('/digiquali/class/sheet.class.php');
@@ -113,7 +114,7 @@ saturne_check_access($permissionToRead);
 
 // Build the list of DigiQuali sheets linked to productlot (used in quick-control creator widget)
 $digiQualiSheets = [];
-if (isModEnabled('digiquali') && !empty($object->fk_lot) && $object->fk_lot > 0) {
+if (dolicar_digiquali_feature_enabled('control') && !empty($object->fk_lot) && $object->fk_lot > 0) {
     $digiQualiSheetObj = new Sheet($db);
     $result            = $digiQualiSheetObj->fetchAll('', '', 0, 0, [
         'customsql' => "t.status = " . Sheet::STATUS_LOCKED . " AND t.element_linked LIKE '%\"productlot\"%' AND t.type = 'control'",

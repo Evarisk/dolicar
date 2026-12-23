@@ -42,6 +42,7 @@ require_once DOL_DOCUMENT_ROOT . '/fourn/class/fournisseur.commande.class.php';
 require_once DOL_DOCUMENT_ROOT . '/fourn/class/fournisseur.facture.class.php';
 dol_include_once('/digiquali/class/control.class.php');
 dol_include_once('/saturne/lib/medias.lib.php');
+require_once __DIR__ . '/../../lib/dolicar_functions.lib.php';
 require_once __DIR__ . '/../../lib/dolicar_registrationcertificatefr.lib.php';
 
 if (empty($object->fk_lot) || $object->fk_lot <= 0) {
@@ -240,7 +241,7 @@ if (!empty($eventsList)) {
                 $linkedHtml .= '</div><br>';
             }
         }
-        foreach (($evt->linkedObjectsIds['control'] ?? []) as $controlId) {
+        foreach ((dolicar_digiquali_feature_enabled('control') ? ($evt->linkedObjectsIds['control'] ?? []) : []) as $controlId) {
             $tmpControl = new Control($db);
             if ($tmpControl->fetch($controlId) > 0) {
                 $linkedHtml .= '<div class="inline-block">';

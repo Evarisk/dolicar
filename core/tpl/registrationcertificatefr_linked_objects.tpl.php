@@ -31,10 +31,13 @@ global $conf;
 
 // Load DoliCar libraries
 require_once __DIR__ . '/../../class/registrationcertificatefr.class.php';
+require_once __DIR__ . '/../../lib/dolicar_functions.lib.php';
 require_once DOL_DOCUMENT_ROOT . '/product/stock/class/productlot.class.php';
 
-// Load DigiQuali libraries if enabled
-$digiqualiEnabled = isModEnabled('digiquali');
+// Load DigiQuali libraries if enabled. Its controls and its surveys each follow their own feature
+$controlEnabled   = dolicar_digiquali_feature_enabled('control');
+$surveyEnabled    = dolicar_digiquali_feature_enabled('survey');
+$digiqualiEnabled = $controlEnabled || $surveyEnabled;
 if ($digiqualiEnabled) {
     dol_include_once('/digiquali/class/control.class.php');
     dol_include_once('/digiquali/class/survey.class.php');
@@ -69,14 +72,15 @@ $hasAmount = static function ($linkedObject, string $linkedObjectElement): bool 
  *
  * @param  CommonObject          $linkedObject        The linked object to display
  * @param  string                $linkedObjectElement The element type key (e.g. 'digiquali_control')
- * @param  bool                  $digiqualiEnabled    Whether DigiQuali module is active
+ * @param  bool                  $digiqualiEnabled    Whether the controls or the surveys of DigiQuali are active
+ * @param  bool                  $controlEnabled      Whether the controls of DigiQuali are active
  * @param  bool                  $showAmountColumn    Whether the amount column is displayed
  * @param  array<string, string> $objectTypeLabels    Translated label of each element type, keyed by element type
  * @param  Translate             $langs               Translation object
  * @param  float                 $totalAmount         Running total of amounts (passed by reference)
  * @return string                                     HTML row string
  */
-$renderLinkedObjectRow = static function ($linkedObject, string $linkedObjectElement, bool $digiqualiEnabled, bool $showAmountColumn, array $objectTypeLabels, $langs, &$totalAmount) use ($hasAmount): string {
+$renderLinkedObjectRow = static function ($linkedObject, string $linkedObjectElement, bool $digiqualiEnabled, bool $controlEnabled, bool $showAmountColumn, array $objectTypeLabels, $langs, &$totalAmount) use ($hasAmount): string {
     global $conf, $db;
     $isControl = ($linkedObjectElement === 'digiquali_control');
     $isSurvey  = ($linkedObjectElement === 'digiquali_survey');
@@ -108,7 +112,7 @@ $renderLinkedObjectRow = static function ($linkedObject, string $linkedObjectEle
         $row .= ' <span class="classfortooltip opacitymedium" title="' . dol_escape_htmltag($langs->transnoentities('ControlNotOnPublicInterface')) . '"><i class="fas fa-eye-slash"></i></span>';
     }
     $row .= '</td>';
-    if ($digiqualiEnabled) {
+    if ($controlEnabled) {
         if ($isControl) {
             $verdictColor = $linkedObject->verdict == 1 ? 'green' : ($linkedObject->verdict == 2 ? 'red' : 'grey');
             $verdictLabel = $linkedObject->fields['verdict']['arrayofkeyval'][!empty($linkedObject->verdict) ? $linkedObject->verdict : 0] ?? 'N/A';
@@ -139,12 +143,19 @@ $registrationCertificate->fetch(!isset($fromProductLot) ? GETPOST('id') : 0, !is
 // the amount column is only displayed when one of them carries an amount
 $linkedItems = [];
 
+// Types of DigiQuali left out, their feature being turned off
+$digiqualiElements  = ['digiquali_control' => $controlEnabled, 'digiquali_survey' => $surveyEnabled];
+$hiddenElementTypes = array_keys($digiqualiElements, false, true);
+
 // Linked objects directly on the registration certificate
 // No params = OR query: finds links where regcert is source (digiquali controls) AND where it is target (propals, invoices, etc.)
 // The linked objects are keyed by link id, not by object id: key them by object id, else an invoice also found below is listed twice
 $registrationCertificate->fetchObjectLinked();
 if (!empty($registrationCertificate->linkedObjects)) {
     foreach ($registrationCertificate->linkedObjects as $linkedObjectElement => $linkedObjects) {
+        if (in_array($linkedObjectElement, $hiddenElementTypes, true)) {
+            continue;
+        }
         foreach ($linkedObjects as $linkedObject) {
             if (isset($linkedObject->status) && $linkedObject->status == -1) {
                 continue;
@@ -160,7 +171,7 @@ if ($digiqualiEnabled && $registrationCertificate->fk_lot > 0) {
     $productLotLinked->fetch($registrationCertificate->fk_lot);
     // No params = OR query: finds links where lot is source (digiquali controls) AND where it is target
     $productLotLinked->fetchObjectLinked();
-    foreach (['digiquali_control', 'digiquali_survey'] as $elementType) {
+    foreach (array_keys($digiqualiElements, true, true) as $elementType) {
         if (!empty($productLotLinked->linkedObjects[$elementType])) {
             foreach ($productLotLinked->linkedObjects[$elementType] as $linkedObject) {
                 if (isset($linkedObject->status) && $linkedObject->status == -1) {
@@ -223,7 +234,7 @@ if (!empty($linkedItems)) {
 
 $rows = [];
 foreach ($linkedItems as $key => [$linkedObject, $linkedObjectElement]) {
-    $rows[$key] = $renderLinkedObjectRow($linkedObject, $linkedObjectElement, $digiqualiEnabled, $showAmountColumn, $objectTypeLabels, $langs, $totalAmount);
+    $rows[$key] = $renderLinkedObjectRow($linkedObject, $linkedObjectElement, $digiqualiEnabled, $controlEnabled, $showAmountColumn, $objectTypeLabels, $langs, $totalAmount);
 }
 
 $out = load_fiche_titre($langs->transnoentities('LinkedObjects'), '', 'dolicar_color@dolicar');
@@ -238,7 +249,7 @@ if ($digiqualiEnabled) {
 $columns[] = ['label' => $langs->trans('Mileage')];
 $columns[] = ['label' => $langs->trans('Date')];
 $columns[] = ['label' => $langs->trans('Status')];
-if ($digiqualiEnabled) {
+if ($controlEnabled) {
     $columns[] = ['label' => $langs->trans('Verdict'), 'filter' => 'verdict'];
     $columns[] = ['label' => $langs->trans('ControlDate')];
     $columns[] = ['label' => $langs->trans('NextControlDate')];
@@ -259,7 +270,7 @@ $out .= '</tr>';
 // Per-column search row (native Dolibarr style, client-side filtering handled by js/modules/linkedObjects.js)
 if (!empty($rows)) {
     $verdictValues = [];
-    if ($digiqualiEnabled) {
+    if ($controlEnabled) {
         $control       = new Control($db);
         $verdictValues = $control->fields['verdict']['arrayofkeyval'] ?? [];
     }

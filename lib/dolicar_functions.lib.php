@@ -22,6 +22,26 @@
  */
 
 /**
+ * Tell whether a feature of DigiQuali is available in the entity: DigiQuali is enabled and its Modules page did not turn the feature off
+ *
+ * @param  string $key Feature of DigiQuali: control, survey, publichistory...
+ * @return bool        Always true with a DigiQuali older than its Modules page
+ */
+function dolicar_digiquali_feature_enabled(string $key): bool
+{
+    if (!isModEnabled('digiquali')) {
+        return false;
+    }
+
+    $digiQualiFeaturesLib = dol_buildpath('/digiquali/lib/digiquali_features.lib.php', 0);
+    if (is_file($digiQualiFeaturesLib)) {
+        require_once $digiQualiFeaturesLib;
+    }
+
+    return !function_exists('digiquali_feature_enabled') || digiquali_feature_enabled($key);
+}
+
+/**
  * Create default product lot
  *
  * @param  int  $productID    Product ID
